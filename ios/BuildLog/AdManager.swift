@@ -113,7 +113,7 @@ struct BannerAdView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIView {
         let container = UIView()
-        let config = LPMBannerAdViewConfigBuilder().set(adSize: LPMAdSize.bannerSize()).build()
+        let config = LPMBannerAdViewConfigBuilder().set(adSize: LPMAdSize.banner()).build()
         let banner = LPMBannerAdView(adUnitId: adUnitId, config: config)
         banner.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(banner)
