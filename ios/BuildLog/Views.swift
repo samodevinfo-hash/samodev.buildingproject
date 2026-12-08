@@ -85,7 +85,7 @@ struct HomeView: View {
             ToolbarItem(placement: .bottomBar) {
                 Button {
                     if !subs.isPro && store.properties.count >= freeProperties { showPaywall = true } else { adding = true }
-                } label: { Label("Add property", systemImage: "plus.circle.fill").labelStyle(.titleAndIcon) }
+                } label: { HStack(spacing: 6) { Image(systemName: "plus.circle.fill"); Text("Add property") }.font(.headline) }
             }
         }
         .sheet(isPresented: $adding) { AddPropertySheet() }
@@ -127,7 +127,7 @@ struct PropertyView: View {
     let property: Property
     @Binding var showPaywall: Bool
     @State private var addingTask = BuildLogApp.startScreen == "addTask"
-    @State private var exportGate = BuildLogApp.startScreen == "pdfGate"
+    @State private var exportGate = false
     @State private var confirmDelete = false
     @State private var shareURL: URL?
     @State private var noAd = false
@@ -175,10 +175,16 @@ struct PropertyView: View {
                 } label: { Image(systemName: "ellipsis.circle") }
             }
             ToolbarItem(placement: .bottomBar) {
-                Button { addingTask = true } label: { Label("Add task", systemImage: "plus.circle.fill").labelStyle(.titleAndIcon) }
+                Button { addingTask = true } label: { HStack(spacing: 6) { Image(systemName: "plus.circle.fill"); Text("Add task") }.font(.headline) }
             }
         }
         .sheet(isPresented: $addingTask) { AddTaskSheet(propertyId: property.id) }
+        .task {
+            if BuildLogApp.startScreen == "pdfGate" {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                exportGate = true
+            }
+        }
         .sheet(item: $shareURL) { url in ShareSheet(items: [url]) }
         .confirmationDialog("Export PDF report", isPresented: $exportGate, titleVisibility: .visible) {
             Button("Go Pro (unlimited, no ads)") { showPaywall = true }
