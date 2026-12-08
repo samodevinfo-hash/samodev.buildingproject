@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,3 +20,29 @@ jobs:
         with:
           name: buildlog-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Publish APK as "debug-latest" pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete debug-latest -y --cleanup-tag || true
+          gh release create debug-latest app/build/outputs/apk/debug/app-debug.apk \
+            --prerelease --title "Debug build ${GITHUB_SHA::7}" --notes "Automatic debug build (test ads)."
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run app on emulator and take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/ui-tour.sh
+      - name: Push screenshots to "screenshots" branch
+        if: always()
+        run: |
+          [ -d shots ] || exit 0
+          cd shots && git init -q -b screenshots && git add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "screenshots ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" screenshots
