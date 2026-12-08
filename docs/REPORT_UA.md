@@ -43,7 +43,7 @@
 3. Безкоштовно паралельно: Reddit (r/propertymanagement, r/Landlord, r/HVAC), Facebook-групи супервайзерів, LinkedIn.
 
 ## 5. Що я зробив і що ні
-Зроблено: повний Android Studio проєкт (Kotlin + Compose, AdMob, UMP, Play Billing 8, WorkManager, PDF), шаблон політики приватності, текст лістингу, чекліст Play Console.
+Зроблено: повний Android Studio проєкт (Kotlin + Compose, Unity LevelPlay, Play Billing 8, WorkManager, PDF) і iOS-версія (SwiftUI, StoreKit 2, LevelPlay), шаблон політики приватності, текст лістингу, чекліст Play Console.
 Не зроблено (і чому):
 - **APK/AAB не зібрано**: у моєму середовищі заблокований Google Maven, SDK немає. Код не компілювався — відкрий у Android Studio, натисни Sync; можливі дрібні правки версій.
 - **Публікація в Play Console, рекламний акаунт LevelPlay, підписки, платежі**: це дії з твоїм акаунтом, прийняттям умов і грошима — роби сам (покроково в PLAY_CONSOLE_CHECKLIST.md).
