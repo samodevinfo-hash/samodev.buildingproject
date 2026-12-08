@@ -22,7 +22,7 @@ PY
   done
   echo "NOT FOUND: $1"; return 1
 }
-type_text() { adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 1; }
+type_text() { adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 1; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; }
 
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true

@@ -8,6 +8,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -250,13 +256,17 @@ private fun PropertyScreen(
 private fun AddPropertyDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
+    val focus = LocalFocusManager.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New property") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(address, { address = it }, label = { Text("Address (optional)") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+                OutlinedTextField(address, { address = it }, label = { Text("Address (optional)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }))
             }
         },
         confirmButton = { Button(enabled = name.isNotBlank(), onClick = { onSave(name, address) }) { Text("Save") } },
@@ -264,6 +274,7 @@ private fun AddPropertyDialog(onDismiss: () -> Unit, onSave: (String, String) ->
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddTaskDialog(onDismiss: () -> Unit, onSave: (String, String, Int, Int, String) -> Unit) {
     var title by remember { mutableStateOf("") }
@@ -271,22 +282,25 @@ private fun AddTaskDialog(onDismiss: () -> Unit, onSave: (String, String, Int, I
     var category by remember { mutableStateOf(CATEGORIES.last()) }
     var dueDays by remember { mutableStateOf(7) }
     var repeat by remember { mutableStateOf(0) }
+    val focus = LocalFocusManager.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New task") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("What needs doing?") })
+                OutlinedTextField(title, { title = it }, label = { Text("What needs doing?") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }))
                 Text("Category", style = MaterialTheme.typography.labelMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CATEGORIES.forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) }
                 }
                 Text("Due in", style = MaterialTheme.typography.labelMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     DUE_OPTIONS.forEach { (l, d) -> FilterChip(selected = dueDays == d, onClick = { dueDays = d }, label = { Text(l) }) }
                 }
                 Text("Repeat", style = MaterialTheme.typography.labelMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     REPEAT_OPTIONS.forEach { (l, d) -> FilterChip(selected = repeat == d, onClick = { repeat = d }, label = { Text(l) }) }
                 }
                 OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") })
