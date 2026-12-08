@@ -22,7 +22,11 @@ PY
   done
   echo "NOT FOUND: $1"; return 1
 }
-type_text() { adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 1; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; }
+type_text() {
+  sleep 2  # let the keyboard come up before typing
+  for w in $1; do adb shell input text "$w"; sleep 0.6; adb shell input keyevent KEYCODE_SPACE; sleep 0.4; done
+  sleep 1.5; adb shell input keyevent KEYCODE_ESCAPE; sleep 1.5
+}
 
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
