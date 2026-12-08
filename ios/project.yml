@@ -39,6 +39,13 @@ targets:
         LevelPlayInterstitialId: $(LEVELPLAY_INTERSTITIAL_ID)
         LevelPlayRewardedId: $(LEVELPLAY_REWARDED_ID)
         CFBundleDisplayName: BuildLog
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundlePackageType: APPL
+        CFBundleDevelopmentRegion: en
+        CFBundleInfoDictionaryVersion: "6.0"
+        LSRequiresIPhoneOS: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
