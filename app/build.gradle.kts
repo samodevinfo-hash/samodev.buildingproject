@@ -14,18 +14,31 @@ android {
         applicationId = "app.buildlog.maintenance"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
+        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = "1.0.0"
 
-        // Google sample/test ad units by default; real IDs come from gradle properties.
-        buildConfigField("String", "AD_BANNER", "\"${prop("ADMOB_BANNER_ID", "ca-app-pub-3940256099942544/6300978111")}\"")
-        buildConfigField("String", "AD_INTERSTITIAL", "\"${prop("ADMOB_INTERSTITIAL_ID", "ca-app-pub-3940256099942544/1033173712")}\"")
-        buildConfigField("String", "AD_REWARDED", "\"${prop("ADMOB_REWARDED_ID", "ca-app-pub-3940256099942544/5224354917")}\"")
-        manifestPlaceholders["admobAppId"] = prop("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")
+        // Unity LevelPlay keys. Empty = ads switched off (app still works fully).
+        buildConfigField("String", "LP_APP_KEY", "\"${prop("LEVELPLAY_APP_KEY", "")}\"")
+        buildConfigField("String", "AD_BANNER", "\"${prop("LEVELPLAY_BANNER_ID", "")}\"")
+        buildConfigField("String", "AD_INTERSTITIAL", "\"${prop("LEVELPLAY_INTERSTITIAL_ID", "")}\"")
+        buildConfigField("String", "AD_REWARDED", "\"${prop("LEVELPLAY_REWARDED_ID", "")}\"")
+    }
+
+    signingConfigs {
+        create("release") {
+            val ks = System.getenv("UPLOAD_KEYSTORE_FILE") ?: (project.findProperty("UPLOAD_KEYSTORE_FILE") as String?)
+            if (ks != null && file(ks).exists()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD") ?: project.findProperty("UPLOAD_KEYSTORE_PASSWORD") as String?
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS") ?: project.findProperty("UPLOAD_KEY_ALIAS") as String?
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD") ?: project.findProperty("UPLOAD_KEY_PASSWORD") as String?
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (signingConfigs.getByName("release").storeFile != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -56,6 +69,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.3")
 
     implementation("com.android.billingclient:billing-ktx:8.0.0")
-    implementation("com.google.android.gms:play-services-ads:25.5.0")
-    implementation("com.google.android.ump:user-messaging-platform:3.2.0")
+    implementation("com.unity3d.ads-mediation:mediation-sdk:9.8.0")
+    implementation("com.google.android.gms:play-services-ads-identifier:18.2.0")
+    implementation("com.google.android.gms:play-services-appset:16.1.0")
 }

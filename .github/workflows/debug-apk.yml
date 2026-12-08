@@ -16,6 +16,28 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+      - name: Release AAB for Play Console (only when the upload key secrets exist)
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "No upload key secrets yet - skipping release AAB"; exit 0; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          ./gradlew bundleRelease \
+            -PLEVELPLAY_APP_KEY="${{ secrets.LEVELPLAY_APP_KEY }}" \
+            -PLEVELPLAY_BANNER_ID="${{ secrets.LEVELPLAY_BANNER_ID }}" \
+            -PLEVELPLAY_INTERSTITIAL_ID="${{ secrets.LEVELPLAY_INTERSTITIAL_ID }}" \
+            -PLEVELPLAY_REWARDED_ID="${{ secrets.LEVELPLAY_REWARDED_ID }}"
+          rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('app/build/outputs/bundle/release/*.aab') != ''
+        with:
+          name: buildlog-release-aab
+          path: app/build/outputs/bundle/release/*.aab
       - uses: actions/upload-artifact@v4
         with:
           name: buildlog-debug-apk
@@ -26,7 +48,9 @@ jobs:
         run: |
           gh release delete debug-latest -y --cleanup-tag || true
           gh release create debug-latest app/build/outputs/apk/debug/app-debug.apk \
-            --prerelease --title "Debug build ${GITHUB_SHA::7}" --notes "Automatic debug build (test ads)."
+            --prerelease --title "Debug build ${GITHUB_SHA::7}" --notes "Automatic debug build (no ad keys = ads off)."
+          AAB=$(ls app/build/outputs/bundle/release/*.aab 2>/dev/null | head -1)
+          if [ -n "$AAB" ]; then gh release upload debug-latest "$AAB" --clobber; fi
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

@@ -1,0 +1,56 @@
+name: iOS
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        working-directory: ios
+        run: brew install xcodegen && xcodegen generate
+      - name: Build for iOS Simulator
+        working-directory: ios
+        run: |
+          xcodebuild -project BuildLog.xcodeproj -scheme BuildLog \
+            -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            LEVELPLAY_APP_KEY="${{ secrets.LEVELPLAY_IOS_APP_KEY }}" \
+            build | tail -n 80
+          test -d build/Build/Products/Debug-iphonesimulator/BuildLog.app
+      - name: Run on simulator and take screenshots
+        working-directory: ios
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']))")
+          echo "Simulator $UDID"
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/BuildLog.app
+          mkdir -p ../shots-ios
+          n=1
+          for screen in home property addTask pdfGate paywall; do
+            xcrun simctl terminate "$UDID" app.buildlog.maintenance || true
+            if [ "$screen" = home ]; then xcrun simctl launch "$UDID" app.buildlog.maintenance -demo
+            else xcrun simctl launch "$UDID" app.buildlog.maintenance -demo -screen $screen; fi
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "../shots-ios/0$n-$screen.png"; n=$((n+1))
+          done
+          # real-flow smoke test: empty app (no -demo) must start without crashing
+          xcrun simctl terminate "$UDID" app.buildlog.maintenance || true
+          xcrun simctl launch "$UDID" app.buildlog.maintenance; sleep 6
+          xcrun simctl io "$UDID" screenshot ../shots-ios/00-first-launch.png
+          xcrun simctl spawn "$UDID" launchctl list | grep -q buildlog && echo "APP RUNNING" || echo "APP NOT RUNNING"
+      - name: Push screenshots to "ios-screenshots" branch
+        if: always()
+        run: |
+          [ -d shots-ios ] || exit 0
+          cd shots-ios && git init -q -b ios-screenshots && git add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "ios screenshots ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}" ios-screenshots

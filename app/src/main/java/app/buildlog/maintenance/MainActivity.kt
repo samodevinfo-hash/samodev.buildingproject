@@ -17,16 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
-import com.google.android.ump.ConsentInformation
-import com.google.android.ump.ConsentRequestParameters
-import com.google.android.ump.UserMessagingPlatform
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var store: Store
     private lateinit var billing: BillingManager
-    private lateinit var consent: ConsentInformation
-    private var adsReady by mutableStateOf(false)
 
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -40,7 +35,7 @@ class MainActivity : ComponentActivity() {
         billing.connect()
         Reminders.schedule(this)
         askNotificationPermissionOnce()
-        startConsentAndAds()
+        AdManager.init(this)
 
         setContent {
             val dark = isSystemInDarkTheme()
@@ -50,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 lightColorScheme(primary = Color(0xFF1F6F5C), secondary = Color(0xFFB88700))
             }
             MaterialTheme(colorScheme = colors) {
-                BuildLogApp(store = store, billing = billing, adsReady = adsReady && !billing.isPro, activity = this)
+                BuildLogApp(store = store, billing = billing, adsReady = AdManager.ready && !billing.isPro, activity = this)
             }
         }
     }
@@ -58,27 +53,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         billing.connect() // also re-checks the subscription state
-    }
-
-    /** GDPR/UMP consent first; ads are initialised only when Google says requests are allowed. */
-    private fun startConsentAndAds() {
-        consent = UserMessagingPlatform.getConsentInformation(this)
-        val params = ConsentRequestParameters.Builder().build()
-        consent.requestConsentInfoUpdate(
-            this, params,
-            {
-                UserMessagingPlatform.loadAndShowConsentFormIfRequired(this) { initAdsIfAllowed() }
-            },
-            { initAdsIfAllowed() }
-        )
-        initAdsIfAllowed() // returning users who already consented
-    }
-
-    private fun initAdsIfAllowed() {
-        if (consent.canRequestAds()) {
-            AdManager.init(this)
-            adsReady = true
-        }
     }
 
     private fun askNotificationPermissionOnce() {

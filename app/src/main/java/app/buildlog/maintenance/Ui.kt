@@ -51,9 +51,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
+import com.unity3d.mediation.LevelPlayAdSize
+import com.unity3d.mediation.banner.LevelPlayBannerAdView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -87,15 +86,14 @@ fun BuildLogApp(store: Store, billing: BillingManager, adsReady: Boolean, activi
 
 @Composable
 fun BannerAd() {
+    if (BuildConfig.AD_BANNER.isBlank()) return
     AndroidView(
         modifier = Modifier.fillMaxWidth(),
         factory = { ctx ->
-            AdView(ctx).apply {
-                setAdSize(AdSize.BANNER)
-                adUnitId = BuildConfig.AD_BANNER
-                loadAd(AdRequest.Builder().build())
-            }
-        }
+            val config = LevelPlayBannerAdView.Config.Builder().setAdSize(LevelPlayAdSize.BANNER).build()
+            LevelPlayBannerAdView(ctx, BuildConfig.AD_BANNER, config).apply { loadAd() }
+        },
+        onRelease = { it.destroy() }
     )
 }
 
