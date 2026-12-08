@@ -24,7 +24,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
             LEVELPLAY_APP_KEY="${{ secrets.LEVELPLAY_IOS_APP_KEY }}" \
-            build > build.log 2>&1 || { grep -E "error:|warning: .*BuildLog/" build.log | sort -u | head -60; exit 1; }
+            build > build.log 2>&1 || { grep -E "error:|warning: .*BuildLog/" build.log | sort -u | head -60; grep -B2 -A12 "Undefined symbols\|ld: " build.log | head -60; exit 1; }
           plutil -p build/Build/Products/Debug-iphonesimulator/BuildLog.app/Info.plist | head -30
       - name: Run on simulator and take screenshots
         working-directory: ios
