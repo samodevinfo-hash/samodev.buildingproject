@@ -31,7 +31,7 @@ data class HistoryItem(
 )
 
 /** Tiny offline JSON store. Everything stays on the device. */
-class Store(private val ctx: Context) {
+class Store(private val ctx: Context, private val demo: Boolean = false) {
     val properties = mutableStateListOf<Property>()
     val tasks = mutableStateListOf<MTask>()
     val history = mutableStateListOf<HistoryItem>()
@@ -39,7 +39,21 @@ class Store(private val ctx: Context) {
     private val file get() = File(ctx.filesDir, "data.json")
 
     init {
-        load()
+        if (demo) seedDemo() else load()
+    }
+
+    /** Sample data for store screenshots (launch extra demo=true). Never written to disk. */
+    private fun seedDemo() {
+        val now = System.currentTimeMillis()
+        val a = Property(newId(), "Maple Court", "120 King St W")
+        val b = Property(newId(), "Oak Tower", "45 Bay St")
+        properties.addAll(listOf(a, b))
+        tasks.add(MTask(newId(), a.id, "Fire alarm test", "Fire safety", now - 2 * DAY_MS, 30, ""))
+        tasks.add(MTask(newId(), a.id, "Boiler service", "HVAC", now + 8 * DAY_MS, 365, "Call ABC Heating"))
+        tasks.add(MTask(newId(), a.id, "Gutter cleaning", "Roof & exterior", now + 20 * DAY_MS, 180, ""))
+        tasks.add(MTask(newId(), b.id, "Elevator inspection", "Elevator", now + 5 * DAY_MS, 365, ""))
+        history.add(HistoryItem(newId(), a.id, "HVAC filter change", "HVAC", now - 3 * DAY_MS))
+        history.add(HistoryItem(newId(), a.id, "Sprinkler check", "Fire safety", now - 12 * DAY_MS))
     }
 
     private fun newId() = UUID.randomUUID().toString()
@@ -87,6 +101,7 @@ class Store(private val ctx: Context) {
     }
 
     private fun save() {
+        if (demo) return
         val root = JSONObject()
         root.put("properties", JSONArray().apply {
             properties.forEach {

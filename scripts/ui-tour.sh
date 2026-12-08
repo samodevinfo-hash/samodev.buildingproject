@@ -57,4 +57,12 @@ tap_text "+ Property"; shot 08-free-limit-paywall
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap_text "Go Pro"; shot 09-paywall
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -40 > shots/crash-log.txt || true
+# Store screenshots: demo data, each screen opened directly (independent of the click-through above)
+mkdir -p shots/store
+for sc in home property addTask pdfGate paywall; do
+  adb shell am force-stop $PKG; sleep 1
+  if [ $sc = home ]; then adb shell am start -n $PKG/.MainActivity --ez demo true
+  else adb shell am start -n $PKG/.MainActivity --ez demo true --es screen $sc; fi
+  sleep 5; adb exec-out screencap -p > shots/store/$sc.png; echo "store shot $sc"
+done
 echo done

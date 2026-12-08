@@ -64,9 +64,11 @@ private val REPEAT_OPTIONS = listOf("Never" to 0, "Monthly" to 30, "Quarterly" t
 private fun fmt(ms: Long): String = SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(ms))
 
 @Composable
-fun BuildLogApp(store: Store, billing: BillingManager, adsReady: Boolean, activity: Activity) {
-    var openProperty by remember { mutableStateOf<String?>(null) }
-    var showPaywall by remember { mutableStateOf(false) }
+fun BuildLogApp(store: Store, billing: BillingManager, adsReady: Boolean, activity: Activity, startScreen: String? = null) {
+    var openProperty by remember {
+        mutableStateOf(if (startScreen in listOf("property", "addTask", "pdfGate")) store.properties.firstOrNull()?.id else null)
+    }
+    var showPaywall by remember { mutableStateOf(startScreen == "paywall") }
     val pro = billing.isPro
 
     BackHandler(enabled = openProperty != null) { openProperty = null }
@@ -77,7 +79,7 @@ fun BuildLogApp(store: Store, billing: BillingManager, adsReady: Boolean, activi
             if (id == null) {
                 HomeScreen(store, pro, onOpen = { openProperty = it }, onPaywall = { showPaywall = true })
             } else {
-                PropertyScreen(store, id, pro, activity, onBack = { openProperty = null }, onPaywall = { showPaywall = true })
+                PropertyScreen(store, id, pro, activity, startScreen, onBack = { openProperty = null }, onPaywall = { showPaywall = true })
             }
         }
     }
@@ -149,7 +151,7 @@ private fun HomeScreen(store: Store, pro: Boolean, onOpen: (String) -> Unit, onP
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PropertyScreen(
-    store: Store, propertyId: String, pro: Boolean, activity: Activity,
+    store: Store, propertyId: String, pro: Boolean, activity: Activity, startScreen: String?,
     onBack: () -> Unit, onPaywall: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -158,8 +160,8 @@ private fun PropertyScreen(
 
     val tasks = store.tasks.filter { it.propertyId == propertyId }.sortedBy { it.dueMillis }
     val history = store.history.filter { it.propertyId == propertyId }
-    var addingTask by remember { mutableStateOf(false) }
-    var exportGate by remember { mutableStateOf(false) }
+    var addingTask by remember { mutableStateOf(startScreen == "addTask") }
+    var exportGate by remember { mutableStateOf(startScreen == "pdfGate") }
     var confirmDelete by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
 

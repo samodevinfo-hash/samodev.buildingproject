@@ -30,7 +30,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        store = Store(this)
+        val demo = intent.getBooleanExtra("demo", false)
+        val screen = intent.getStringExtra("screen")
+        store = Store(this, demo)
         billing = BillingManager(this)
         billing.connect()
         Reminders.schedule(this)
@@ -45,7 +47,7 @@ class MainActivity : ComponentActivity() {
                 lightColorScheme(primary = Color(0xFF1F6F5C), secondary = Color(0xFFB88700))
             }
             MaterialTheme(colorScheme = colors) {
-                BuildLogApp(store = store, billing = billing, adsReady = AdManager.ready && !billing.isPro, activity = this)
+                BuildLogApp(store = store, billing = billing, adsReady = AdManager.ready && !billing.isPro, activity = this, startScreen = screen)
             }
         }
     }
